@@ -34,12 +34,15 @@
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .hidden { display:none; }
   details summary { cursor:pointer; color:var(--accent); }
+  .evals-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .evals-tile { border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+  .evals-num { font-size:20px; font-weight:600; }
 </style>
 </head>
 <body>
 <header>
   <h1>Kestrel Resolution Copilot</h1>
-  <nav class="tabs hidden" id="tabs"><button id="tab-agent" class="on">Agent console</button><button id="tab-sup">Supervisor queue</button><button id="tab-audit">Audit log</button></nav>
+  <nav class="tabs hidden" id="tabs"><button id="tab-agent" class="on">Agent console</button><button id="tab-sup">Supervisor queue</button><button id="tab-audit">Audit log</button><button id="tab-evals">Evals</button></nav>
   <span class="muted" id="health"></span>
   <span style="margin-left:auto" class="row hidden" id="whobox"><span class="muted">Signed in as <b id="who"></b></span><button class="ghost" id="logout">Sign out</button></span>
 </header>
@@ -104,7 +107,10 @@
       <table id="audit-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Object</th><th>Detail</th></tr></thead><tbody></tbody></table>
     </div>
   </section>
+
+  <section id="evals" class="hidden"><div id="evals-body"></div></section>
 </main>
+<script src="/ui/evals.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -112,11 +118,12 @@ const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
 let session = null, draftId = null, caseId = null, pollTimer = null;
 
 let me = null;
-const TABS = ["agent", "sup", "audit"];
+const TABS = ["agent", "sup", "audit", "evals"];
 function tab(which) {
   TABS.forEach(t => { $(t).classList.toggle("hidden", which !== t); $("tab-" + t).classList.toggle("on", which === t); });
   if (which === "sup") loadQueue();
   if (which === "audit") loadAudit();
+  if (which === "evals") loadEvals();
 }
 TABS.forEach(t => $("tab-" + t).onclick = () => tab(t));
 
@@ -130,7 +137,7 @@ async function api(path, opts = {}) {
 }
 
 function showLogin(msg) {
-  me = null; ["agent", "sup", "audit"].forEach(t => $(t).classList.add("hidden"));
+  me = null; TABS.forEach(t => $(t).classList.add("hidden"));
   $("tabs").classList.add("hidden"); $("whobox").classList.add("hidden");
   $("login").classList.remove("hidden"); $("lmsg").textContent = msg || "";
 }
@@ -140,7 +147,7 @@ function signedIn(u) {
   const tier = u.approver_role ? " · " + u.approver_role.replace(/_/g, " ") : "";
   $("who").textContent = `${u.display_name} (${u.role}${tier})`;
   $("approver").textContent = u.display_name + tier;
-  const can = { agent: u.role === "agent" || u.role === "supervisor", sup: u.role === "supervisor", audit: u.role !== "agent" };
+  const can = { agent: u.role === "agent" || u.role === "supervisor", sup: u.role === "supervisor", audit: u.role !== "agent", evals: true };
   TABS.forEach(t => $("tab-" + t).classList.toggle("hidden", !can[t]));
   tab(can.agent ? "agent" : "audit");
 }

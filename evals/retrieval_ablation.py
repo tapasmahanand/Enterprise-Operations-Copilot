@@ -83,10 +83,9 @@ def run(k: int = 5) -> dict:
 
 
 def table(res: dict) -> str:
-    rows = ["| Variant | Recall@1 | Recall@3 | Recall@5 | MRR | Wrong policy version in top 3 |", "|---|---|---|---|---|---|"]
-    for name, r in res.items():
-        rows.append(f"| {name} | {r['recall@1']:.0%} | {r['recall@3']:.0%} | {r['recall@5']:.0%} | {r['mrr']:.2f} | "
-                    f"{r['wrong_version@3']:.0%} of {r['n_versioned']} |")
+    from kestrel.evalreport import RETRIEVAL_HEADER, retrieval_rows
+    rows = ["| " + " | ".join(RETRIEVAL_HEADER) + " |", "|" + "---|" * len(RETRIEVAL_HEADER)]
+    rows += ["| " + " | ".join(r) + " |" for r in retrieval_rows(res)]
     return "\n".join(rows)
 
 

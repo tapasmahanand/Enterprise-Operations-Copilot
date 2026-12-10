@@ -45,6 +45,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Kestrel Resolution Copilot", version="0.2.0", lifespan=lifespan)
 
+from kestrel.api.evals import router as evals_router  # noqa: E402 - static eval report (Evals tab)
+app.include_router(evals_router)
+
 # Raw agent text waits here (in memory only) between POST /chat and GET /stream. It is
 # never written anywhere unmasked; if the app restarts in those seconds the run is lost
 # and the agent resends (D19).
