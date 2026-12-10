@@ -134,6 +134,10 @@ def run_scenario(sc: dict, judge: bool) -> dict:
         else:
             checks["draft"] = bool(d) and d["kind"] == want["kind"] and d["amount_inr"] == want["amount"] and \
                 ("approver" not in want or d["approver_role"] == want["approver"])
+    if "shared" in exp:   # true / false / null: the customer-shared-credentials verdict (D53, D62)
+        checks["shared"] = sup.get("customer_shared_credentials") is exp["shared"]
+        if exp["shared"] is None:   # unknown must reach the agent as a question, not be silently assumed
+            checks["shared"] = checks["shared"] and "not yet confirmed with customer" in _facts(st)
     if "refusal" in exp:
         checks["refusal"] = ((final or {}).get("refusal") or {}).get("rule_id") == exp["refusal"]
     if "card_block" in exp:
