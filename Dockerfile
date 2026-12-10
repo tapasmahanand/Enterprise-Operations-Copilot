@@ -11,5 +11,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY db ./db
 COPY rules ./rules
 COPY data ./data
+# The Evals tab reads the committed report; it never re-runs evals
+COPY reports/eval.json reports/eval.md ./reports/
 EXPOSE 8000
 CMD ["uvicorn", "kestrel.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
