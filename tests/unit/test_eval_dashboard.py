@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 import shutil
 import socket
+import subprocess
+import sys
 
 import pytest
 
@@ -53,10 +55,11 @@ def _section(prefix: str) -> list[list[str]]:
 
 def test_rerendering_eval_md_from_eval_json_is_byte_identical(tmp_path):
     """The shared formatter reproduces the committed eval.md, so json and md are one run."""
-    from evals.run_eval import write_report
     shutil.copy(REPORT_JSON, tmp_path / "eval.json")
     shutil.copy(REPORT_MD, tmp_path / "eval.md")   # its header supplies the run date for old reports
-    write_report(evalreport.json.loads(REPORT_JSON.read_text()), tmp_path / "eval.md")
+    # run it the way `make` does: evals/ is a top-level folder, not part of the installed package
+    subprocess.run([sys.executable, "-m", "evals.run_eval", "--report-only", "--out", str(tmp_path / "eval.md")],
+                   cwd=ROOT, check=True, capture_output=True)
     assert (tmp_path / "eval.md").read_text(encoding="utf-8") == MD
 
 
